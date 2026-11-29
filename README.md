@@ -1,11 +1,16 @@
 # Freight Market Outlook
 
+[![refresh](https://github.com/BANTON2023/freight-market-outlook/actions/workflows/refresh.yml/badge.svg)](https://github.com/BANTON2023/freight-market-outlook/actions/workflows/refresh.yml)
+[![checks](https://github.com/BANTON2023/freight-market-outlook/actions/workflows/checks.yml/badge.svg)](https://github.com/BANTON2023/freight-market-outlook/actions/workflows/checks.yml)
+
+**[Open the live dashboard](https://banton2023.github.io/freight-market-outlook/)**: refreshed automatically every Tuesday.
+
 Forecasts of U.S. diesel prices and freight demand, built from two public APIs, with
 an illustrative what-if for **SIJ Logistics & Analytics**, the fictional trucking
 company from [SIJ-Logistics-Analytics](https://github.com/BANTON2023/SIJ-Logistics-Analytics).
 
-> **Status:** in progress (v0.1.0): data pipeline, backtested forecasts and SIJ what-if.
-> Power BI page and PostgreSQL storage come next (see [Roadmap](#roadmap)).
+> **Status:** v0.2.0: data pipeline, backtested forecasts, SIJ what-if, weekly
+> automatic refresh and a live dashboard. Next: a machine-learning model (see [Roadmap](#roadmap)).
 
 ## Questions it answers
 
@@ -77,6 +82,23 @@ Your keys stay in `.env`, which Git ignores. They are never written to code or o
 | `outputs/sij_whatif.csv` | SIJ fuel cost per mile under the diesel forecast |
 | `outputs/*.png` | One chart per series |
 
+## Dashboard
+
+The [live dashboard](https://banton2023.github.io/freight-market-outlook/) is a single web page (`docs/index.html`) published with
+GitHub Pages. It reads the CSV files the weekly refresh commits to `main`, so it
+updates on its own. It shows:
+
+- **Pipeline refresh:** when the data was last refreshed, the next scheduled run,
+  how recent each source is, and a status (on schedule / overdue / missed).
+- **Headline numbers:** latest weekly diesel price, next month's forecast, SIJ fuel
+  cost per mile, and the two freight indexes with their year-on-year change.
+- **Charts:** history and 6-month forecast with its range for each series (3 years,
+  5 years or since 2010).
+- **Model scores** and a **refresh history** table.
+
+To preview it locally, run `python -m http.server` in this folder and open
+`http://localhost:8000/docs/`.
+
 ## Project structure
 
 ```
@@ -87,6 +109,7 @@ src/fmo/        config.py   settings, series IDs, API keys from .env
                 forecast.py models, backtest, scoring, forecast range
                 whatif.py   SIJ fuel cost per mile
 scripts/        fetch_data.py, run_forecast.py
+docs/           index.html  the dashboard (GitHub Pages)
 tests/          unit tests with saved sample responses (no network)
 .github/        checks.yml (tests on every pull request), refresh.yml (weekly update)
 ```
@@ -104,10 +127,12 @@ tests/          unit tests with saved sample responses (no network)
 - [x] Pull diesel and freight data from the EIA and FRED APIs
 - [x] Baseline and Holt-Winters forecasts with a rolling backtest
 - [x] SIJ fuel cost per mile what-if
-- [ ] Machine-learning model (XGBoost with lag features) to compare against Holt-Winters
+- [x] Turn on the weekly refresh with repository secrets
+- [x] Live dashboard with refresh status (GitHub Pages)
+- [ ] Machine-learning model (XGBoost with lag features) to compare against the naive model
+- [ ] Forecast diesel from the latest weekly price, not only monthly averages
 - [ ] Store the data in PostgreSQL
-- [ ] Power BI page: actuals, forecast range and the SIJ what-if
-- [ ] Turn on the weekly refresh with repository secrets
+- [ ] Power BI version of the dashboard
 
 ## Contributing
 
