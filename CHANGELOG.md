@@ -6,6 +6,15 @@ project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-11-29
+
+### Added
+
+- Live dashboard (`docs/index.html`, GitHub Pages): refresh status, headline
+  numbers, forecast charts with ranges, model scores and refresh history. It reads
+  the files the weekly refresh commits, so it updates on its own.
+- Weekly refresh turned on with the `EIA_API_KEY` and `FRED_API_KEY` secrets.
+
 ### Fixed
 
 - EIA downloads asked for oldest-first sorting and a start date, which made the EIA

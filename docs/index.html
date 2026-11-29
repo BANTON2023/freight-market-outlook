@@ -1,0 +1,458 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Freight Market Outlook</title>
+<meta name="description" content="Weekly-refreshed forecasts of U.S. diesel prices and freight demand, with a fuel-cost what-if for the fictional SIJ Logistics fleet.">
+<style>
+:root {
+  color-scheme: light;
+  --page: #f9f9f7;
+  --surface: #fcfcfb;
+  --ink: #0b0b0b;
+  --ink-2: #52514e;
+  --muted: #898781;
+  --grid: #e1e0d9;
+  --axis: #c3c2b7;
+  --border: rgba(11, 11, 11, 0.10);
+  --series-1: #2a78d6;
+  --series-2: #eb6834;
+  --band: rgba(235, 104, 52, 0.16);
+  --good: #0ca30c;
+  --good-text: #006300;
+  --warning: #fab219;
+  --critical: #d03b3b;
+  --down-text: #b42f2f;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --page: #0d0d0d;
+    --surface: #1a1a19;
+    --ink: #f0efec;
+    --ink-2: #c3c2b7;
+    --muted: #898781;
+    --grid: #2c2c2a;
+    --axis: #383835;
+    --border: rgba(255, 255, 255, 0.10);
+    --series-1: #3987e5;
+    --series-2: #d95926;
+    --band: rgba(217, 89, 38, 0.22);
+    --good-text: #0ca30c;
+    --down-text: #e66767;
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --page: #0d0d0d;
+  --surface: #1a1a19;
+  --ink: #f0efec;
+  --ink-2: #c3c2b7;
+  --muted: #898781;
+  --grid: #2c2c2a;
+  --axis: #383835;
+  --border: rgba(255, 255, 255, 0.10);
+  --series-1: #3987e5;
+  --series-2: #d95926;
+  --band: rgba(217, 89, 38, 0.22);
+  --good-text: #0ca30c;
+  --down-text: #e66767;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  background: var(--page);
+  color: var(--ink);
+  font: 15px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+main { max-width: 1120px; margin: 0 auto; padding: 24px 16px 48px; }
+a { color: var(--series-1); }
+h1 { font-size: 26px; margin: 0 0 4px; letter-spacing: -0.01em; }
+h2 { font-size: 17px; margin: 0 0 2px; }
+.sub { color: var(--ink-2); margin: 0; }
+.small { font-size: 13px; color: var(--ink-2); }
+.muted { color: var(--muted); }
+.card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 16px;
+}
+header { display: flex; flex-wrap: wrap; gap: 16px; justify-content: space-between; align-items: flex-start; margin-bottom: 16px; }
+.refresh { min-width: 280px; flex: 0 1 360px; }
+.refresh-row { display: flex; justify-content: space-between; gap: 12px; font-size: 14px; padding: 2px 0; }
+.refresh-row span:first-child { color: var(--ink-2); }
+.status { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; }
+.status svg { flex: none; }
+.tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; margin-bottom: 16px; }
+.tile .label { font-size: 13px; color: var(--ink-2); }
+.tile .value { font-size: 28px; font-weight: 650; margin: 2px 0; letter-spacing: -0.01em; }
+.tile .note { font-size: 13px; color: var(--ink-2); }
+.up { color: var(--down-text); }
+.down { color: var(--good-text); }
+.neutral-up { color: var(--ink-2); }
+.controls { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 8px 0 12px; }
+.seg { display: inline-flex; border: 1px solid var(--border); border-radius: 8px; overflow: hidden; }
+.seg button {
+  font: inherit; font-size: 13px; padding: 5px 12px; border: 0; background: transparent; color: var(--ink-2); cursor: pointer;
+}
+.seg button[aria-pressed="true"] { background: var(--ink); color: var(--surface); }
+.charts { display: grid; gap: 12px; }
+.chart-head { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; align-items: baseline; }
+.legend { display: flex; gap: 14px; font-size: 13px; color: var(--ink-2); flex-wrap: wrap; }
+.legend i { display: inline-block; width: 18px; height: 0; border-top: 2px solid; vertical-align: middle; margin-right: 6px; }
+.legend i.fc { border-top-style: dashed; }
+.legend i.band { height: 10px; border: 0; border-radius: 2px; }
+.chart { position: relative; margin-top: 8px; }
+.chart svg { display: block; width: 100%; overflow: visible; }
+.chart text { fill: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; }
+.chart .lab { fill: var(--ink-2); font-weight: 600; }
+.tip {
+  position: absolute; pointer-events: none; background: var(--surface); color: var(--ink);
+  border: 1px solid var(--border); border-radius: 8px; padding: 6px 10px; font-size: 13px;
+  box-shadow: 0 4px 14px rgba(0,0,0,0.12); white-space: nowrap; display: none; z-index: 2;
+}
+.tip b { font-weight: 600; }
+details { margin-top: 8px; }
+summary { cursor: pointer; font-size: 13px; color: var(--ink-2); }
+table { border-collapse: collapse; width: 100%; font-size: 14px; }
+th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--grid); }
+th { color: var(--ink-2); font-weight: 600; font-size: 13px; }
+td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+.table-wrap { overflow-x: auto; }
+.two { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 12px; margin-top: 12px; }
+.chosen { font-weight: 600; }
+.pill { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; font-weight: 600; color: var(--good-text); }
+footer { margin-top: 24px; font-size: 13px; color: var(--ink-2); }
+footer p { margin: 6px 0; }
+.error { border-color: var(--critical); }
+@media (max-width: 520px) {
+  h1 { font-size: 22px; }
+  .tile .value { font-size: 24px; }
+}
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <div>
+      <h1>Freight Market Outlook</h1>
+      <p class="sub">U.S. diesel prices and freight demand, forecast 6 months ahead. Refreshed automatically every week.</p>
+      <p class="small">Data: <a href="https://www.eia.gov/opendata/">EIA</a> (diesel) and <a href="https://fred.stlouisfed.org/">FRED</a> (freight). Code: <a href="https://github.com/BANTON2023/freight-market-outlook">GitHub</a>.</p>
+    </div>
+    <section class="card refresh" aria-labelledby="refresh-title">
+      <h2 id="refresh-title">Pipeline refresh</h2>
+      <div id="refresh-status" class="refresh-row"><span>Status</span><span class="muted">Loading…</span></div>
+      <div class="refresh-row"><span>Last refreshed</span><span id="last-refresh">–</span></div>
+      <div class="refresh-row"><span>Next scheduled</span><span id="next-refresh">–</span></div>
+      <div class="refresh-row"><span>Diesel data through</span><span id="diesel-through">–</span></div>
+      <div class="refresh-row"><span>Freight data through</span><span id="fred-through">–</span></div>
+      <div class="refresh-row"><span>Latest run</span><a href="https://github.com/BANTON2023/freight-market-outlook/actions/workflows/refresh.yml"><img src="https://github.com/BANTON2023/freight-market-outlook/actions/workflows/refresh.yml/badge.svg" alt="Refresh workflow status" height="20"></a></div>
+    </section>
+  </header>
+
+  <section class="tiles" id="tiles" aria-label="Headline numbers"></section>
+
+  <section aria-label="Forecast charts">
+    <div class="controls">
+      <span class="small">History shown:</span>
+      <div class="seg" role="group" aria-label="History range">
+        <button type="button" data-years="3" aria-pressed="true">3 years</button>
+        <button type="button" data-years="5" aria-pressed="false">5 years</button>
+        <button type="button" data-years="0" aria-pressed="false">Since 2010</button>
+      </div>
+    </div>
+    <div class="charts" id="charts"></div>
+  </section>
+
+  <div class="two">
+    <section class="card" aria-labelledby="scores-title">
+      <h2 id="scores-title">How good is each model?</h2>
+      <p class="small">Average % miss (MAPE) over the last 36 months of honest backtests. Lower is better; the lowest one makes the forecast.</p>
+      <div class="table-wrap"><table id="scores"></table></div>
+    </section>
+    <section class="card" aria-labelledby="runs-title">
+      <h2 id="runs-title">Refresh history</h2>
+      <p class="small">Each row is one pipeline run: when it ran and how recent the data it pulled was.</p>
+      <div class="table-wrap"><table id="runs"></table></div>
+    </section>
+  </div>
+
+  <footer>
+    <p><b>SIJ what-if:</b> SIJ Logistics &amp; Analytics is a fictional company. Its fuel cost per mile is diesel price ÷ 6.45 MPG, for illustration only.</p>
+    <p><b>Read with care:</b> the diesel forecast works on monthly averages, so the latest month can be partial and the forecast can lag a fast-moving weekly price. FRED freight data is published about 3 months late, so its first forecast months may already be over; they are replaced by real numbers as they arrive.</p>
+    <p>Forecast range = 10th to 90th percentile of the chosen model's own past errors: 8 in 10 past forecasts landed inside a range this wide.</p>
+  </footer>
+</main>
+
+<script>
+(() => {
+  // On GitHub Pages, read the files the weekly refresh commits to main; locally, read the repo copies.
+  const BASE = location.hostname.endsWith("github.io")
+    ? "https://raw.githubusercontent.com/BANTON2023/freight-market-outlook/main/"
+    : "../";
+  const SERIES = {
+    diesel:   { title: "U.S. diesel price", unit: "$ per gallon", fmt: v => "$" + v.toFixed(2) },
+    TRUCKD11: { title: "Truck tonnage index", unit: "ATA index, 2015 = 100", fmt: v => v.toFixed(1) },
+    TSIFRGHT: { title: "Freight activity index", unit: "BTS Freight TSI, 2000 = 100", fmt: v => v.toFixed(1) },
+  };
+  const MODEL_NAMES = { naive: "Naive (next = last)", seasonal_naive: "Seasonal naive", holt_winters: "Holt-Winters" };
+  const MONTHS = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+  const el = id => document.getElementById(id);
+  const parseDate = s => { const [y, m, d] = s.slice(0, 10).split("-").map(Number); return new Date(Date.UTC(y, m - 1, d || 1)); };
+  const monthLabel = d => MONTHS[d.getUTCMonth()] + " " + d.getUTCFullYear();
+  const dayLabel = d => d.getUTCDate() + " " + MONTHS[d.getUTCMonth()] + " " + d.getUTCFullYear();
+  let state = { years: 3, data: null };
+
+  async function csv(path) {
+    const res = await fetch(BASE + path + "?v=" + Math.floor(Date.now() / 300000), { cache: "no-store" });
+    if (!res.ok) throw new Error(path + " returned " + res.status);
+    const [head, ...lines] = (await res.text()).trim().split(/\r?\n/);
+    const cols = head.split(",");
+    return lines.map(line => {
+      const cells = line.split(",");
+      return Object.fromEntries(cols.map((c, i) => [c, cells[i]]));
+    });
+  }
+
+  function icon(kind) {
+    const paths = {
+      good: '<circle cx="8" cy="8" r="7" fill="var(--good)"/><path d="M4.5 8.2l2.3 2.3 4.7-4.8" stroke="#fff" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"/>',
+      warning: '<path d="M8 1.5l7 12.5H1z" fill="var(--warning)"/><path d="M8 6v3.6M8 11.6v.1" stroke="#0b0b0b" stroke-width="1.8" stroke-linecap="round"/>',
+      critical: '<circle cx="8" cy="8" r="7" fill="var(--critical)"/><path d="M5.5 5.5l5 5m0-5l-5 5" stroke="#fff" stroke-width="1.8" stroke-linecap="round"/>',
+    };
+    return '<svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">' + paths[kind] + "</svg>";
+  }
+
+  function nextTuesday1400(now) {
+    const d = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate(), 14));
+    let add = (2 - d.getUTCDay() + 7) % 7;
+    if (add === 0 && now >= d) add = 7;
+    d.setUTCDate(d.getUTCDate() + add);
+    return d;
+  }
+
+  function renderRefresh(log) {
+    // One run = consecutive log rows; a run starts with the diesel file (fetched first) or after a 30-minute gap.
+    const runs = [];
+    for (const r of log) {
+      const at = new Date(r.fetched_at), cur = runs[runs.length - 1];
+      if (!cur || r.file === "diesel_weekly.csv" || at - cur.end > 1800000) runs.push({ at, end: at, files: {} });
+      const run = runs[runs.length - 1];
+      run.end = at;
+      run.files[r.file] = r;
+    }
+    const list = runs.sort((a, b) => b.at - a.at);
+    const last = list[0];
+    const now = new Date();
+    const ageDays = (now - last.at) / 86400000;
+    let kind = "good", text = "On schedule";
+    if (ageDays > 15) { kind = "critical"; text = "Missed 2+ refreshes"; }
+    else if (ageDays > 8) { kind = "warning"; text = "Refresh overdue"; }
+    el("refresh-status").innerHTML = '<span>Status</span><span class="status">' + icon(kind) + text + "</span>";
+    const local = { dateStyle: "medium", timeStyle: "short" };
+    const agoTxt = ageDays < 1 ? "today" : Math.round(ageDays) + (Math.round(ageDays) === 1 ? " day ago" : " days ago");
+    el("last-refresh").textContent = last.at.toLocaleString(undefined, local) + " (" + agoTxt + ")";
+    el("next-refresh").textContent = nextTuesday1400(now).toLocaleString(undefined, local);
+    const latest = file => { for (const run of list) if (run.files[file]) return run.files[file].latest_date; return null; };
+    const dieselThrough = latest("diesel_weekly.csv");
+    const fredThrough = latest("fred_TRUCKD11.csv");
+    el("diesel-through").textContent = dieselThrough ? "week of " + dayLabel(parseDate(dieselThrough)) : "–";
+    el("fred-through").textContent = fredThrough ? monthLabel(parseDate(fredThrough)) : "–";
+
+    const rows = list.slice(0, 8).map(run => {
+      const d = run.files["diesel_weekly.csv"], f = run.files["fred_TRUCKD11.csv"];
+      return "<tr><td>" + run.at.toLocaleString(undefined, local) + "</td>" +
+        "<td>" + (d ? dayLabel(parseDate(d.latest_date)) : "–") + "</td>" +
+        "<td>" + (f ? monthLabel(parseDate(f.latest_date)) : "–") + "</td>" +
+        '<td class="num">' + Object.values(run.files).reduce((s, x) => s + Number(x.rows), 0).toLocaleString() + "</td></tr>";
+    }).join("");
+    el("runs").innerHTML = '<thead><tr><th>Ran at</th><th>Diesel through</th><th>Freight through</th><th class="num">Rows</th></tr></thead><tbody>' + rows + "</tbody>";
+  }
+
+  function change(now, before, fmt, upIsBad) {
+    const diff = now - before;
+    if (Math.abs(diff) < 1e-9) return '<span class="muted">no change</span>';
+    const cls = upIsBad ? (diff > 0 ? "up" : "down") : "neutral-up";
+    return '<span class="' + cls + '">' + (diff > 0 ? "▲ " : "▼ ") + fmt(Math.abs(diff)) + "</span>";
+  }
+
+  function renderTiles(d) {
+    const w = d.weekly, wl = w[w.length - 1], wp = w[w.length - 2];
+    const fc = s => d.forecast.filter(r => r.series === s);
+    const hist = s => d.history.filter(r => r.series === s);
+    const dfc = fc("diesel")[0];
+    const sij = d.whatif[0];
+    const tile = (label, value, note) => '<div class="card tile"><div class="label">' + label + '</div><div class="value">' + value + '</div><div class="note">' + note + "</div></div>";
+    const yoy = s => {
+      const h = hist(s), last = h[h.length - 1];
+      const prev = h.find(r => r.date.getUTCFullYear() === last.date.getUTCFullYear() - 1 && r.date.getUTCMonth() === last.date.getUTCMonth());
+      return { last, pct: prev ? (last.value / prev.value - 1) * 100 : null };
+    };
+    const t = yoy("TRUCKD11"), f = yoy("TSIFRGHT");
+    const pct = p => p === null ? "" : '<span class="neutral-up">' + (p >= 0 ? "▲ " : "▼ ") + Math.abs(p).toFixed(1) + "% vs a year earlier</span>";
+    el("tiles").innerHTML =
+      tile("Diesel, latest week", "$" + wl.price.toFixed(3), change(wl.price, wp.price, v => "$" + v.toFixed(3), true) + " vs prior week · " + dayLabel(wl.date)) +
+      tile("Diesel forecast, " + monthLabel(dfc.date), "$" + dfc.forecast.toFixed(2), "range $" + dfc.low.toFixed(2) + "–$" + dfc.high.toFixed(2) + " · " + (MODEL_NAMES[dfc.model] || dfc.model)) +
+      tile("SIJ fuel cost per mile", "$" + Number(sij.fuel_cost_per_mile).toFixed(2), "at the " + monthLabel(parseDate(sij.date)) + " forecast · range $" + Number(sij.fuel_cost_per_mile_low).toFixed(2) + "–$" + Number(sij.fuel_cost_per_mile_high).toFixed(2)) +
+      tile("Truck tonnage index", t.last.value.toFixed(1), pct(t.pct) + " · " + monthLabel(t.last.date)) +
+      tile("Freight activity index", f.last.value.toFixed(1), pct(f.pct) + " · " + monthLabel(f.last.date));
+  }
+
+  function niceTicks(min, max, count) {
+    const span = max - min || 1;
+    const step0 = span / count, mag = Math.pow(10, Math.floor(Math.log10(step0)));
+    const step = [1, 2, 2.5, 5, 10].map(m => m * mag).find(s => s >= step0);
+    const ticks = [];
+    for (let v = Math.ceil(min / step) * step; v <= max + 1e-9; v += step) ticks.push(+v.toFixed(10));
+    return ticks;
+  }
+
+  function drawChart(box, key, d) {
+    const cfg = SERIES[key];
+    const allHist = d.history.filter(r => r.series === key);
+    const fc = d.forecast.filter(r => r.series === key);
+    const lastHist = allHist[allHist.length - 1];
+    const cutoff = state.years ? new Date(Date.UTC(lastHist.date.getUTCFullYear() - state.years, lastHist.date.getUTCMonth(), 1)) : allHist[0].date;
+    const hist = allHist.filter(r => r.date >= cutoff);
+    const W = Math.max(box.clientWidth, 280), H = W < 520 ? 220 : 260;
+    const m = { l: 44, r: W < 520 ? 52 : 64, t: 14, b: 26 };
+    const xs = [hist[0].date, fc[fc.length - 1].date];
+    const vals = hist.map(r => r.value).concat(fc.flatMap(r => [r.low, r.high]));
+    let lo = Math.min(...vals), hi = Math.max(...vals);
+    const pad = (hi - lo) * 0.08 || 1; lo -= pad; hi += pad;
+    const ticks = niceTicks(lo, hi, 4);
+    lo = Math.min(lo, ticks[0]); hi = Math.max(hi, ticks[ticks.length - 1]);
+    const x = t => m.l + (t - xs[0]) / (xs[1] - xs[0]) * (W - m.l - m.r);
+    const y = v => m.t + (hi - v) / (hi - lo) * (H - m.t - m.b);
+    const ns = "http://www.w3.org/2000/svg";
+    const line = pts => pts.map((p, i) => (i ? "L" : "M") + x(p.date).toFixed(1) + "," + y(p.v).toFixed(1)).join("");
+    const fcPts = [{ date: lastHist.date, v: lastHist.value }].concat(fc.map(r => ({ date: r.date, v: r.forecast })));
+    const band = [{ date: lastHist.date, v: lastHist.value }].concat(fc.map(r => ({ date: r.date, v: r.high })))
+      .concat(fc.slice().reverse().map(r => ({ date: r.date, v: r.low })), [{ date: lastHist.date, v: lastHist.value }]);
+    const yearSpan = (xs[1] - xs[0]) / 31557600000;
+    const yearStep = yearSpan > 10 ? 2 : 1;
+    let s = "";
+    for (const t of ticks) {
+      s += '<line x1="' + m.l + '" x2="' + (W - m.r) + '" y1="' + y(t) + '" y2="' + y(t) + '" stroke="var(--grid)" stroke-width="1"/>';
+      s += '<text x="' + (m.l - 8) + '" y="' + (y(t) + 4) + '" text-anchor="end">' + (key === "diesel" ? "$" + t.toFixed(t % 1 ? 1 : 0) : t) + "</text>";
+    }
+    for (let yr = xs[0].getUTCFullYear() + 1; yr <= xs[1].getUTCFullYear(); yr++) {
+      if (yr % yearStep) continue;
+      const px = x(new Date(Date.UTC(yr, 0, 1)));
+      if (px < m.l + 14 || px > W - m.r - 10) continue;
+      s += '<line x1="' + px + '" x2="' + px + '" y1="' + (H - m.b) + '" y2="' + (H - m.b + 4) + '" stroke="var(--axis)"/>';
+      s += '<text x="' + px + '" y="' + (H - 8) + '" text-anchor="middle">' + yr + "</text>";
+    }
+    s += '<line x1="' + m.l + '" x2="' + (W - m.r) + '" y1="' + (H - m.b) + '" y2="' + (H - m.b) + '" stroke="var(--axis)"/>';
+    const xd = x(lastHist.date);
+    s += '<line x1="' + xd + '" x2="' + xd + '" y1="' + m.t + '" y2="' + (H - m.b) + '" stroke="var(--axis)" stroke-dasharray="2 3"/>';
+    s += '<text x="' + (xd + 4) + '" y="' + (m.t + 10) + '">Forecast</text>';
+    s += '<path d="' + line(band) + 'Z" fill="var(--band)"/>';
+    s += '<path d="' + line(hist.map(r => ({ date: r.date, v: r.value }))) + '" fill="none" stroke="var(--series-1)" stroke-width="2" stroke-linejoin="round"/>';
+    s += '<path d="' + line(fcPts) + '" fill="none" stroke="var(--series-2)" stroke-width="2" stroke-dasharray="5 4"/>';
+    const lf = fc[fc.length - 1];
+    s += '<text class="lab" x="' + (W - m.r + 6) + '" y="' + (y(lf.forecast) + 4) + '">' + cfg.fmt(lf.forecast) + "</text>";
+    s += '<circle cx="' + xd + '" cy="' + y(lastHist.value) + '" r="4" fill="var(--series-1)" stroke="var(--surface)" stroke-width="2"/>';
+    s += '<g class="hover" style="display:none"><line class="hx" y1="' + m.t + '" y2="' + (H - m.b) + '" stroke="var(--muted)" stroke-width="1"/><circle class="hd" r="4.5" stroke="var(--surface)" stroke-width="2"/></g>';
+    s += '<rect class="hit" x="' + m.l + '" y="0" width="' + (W - m.l - m.r) + '" height="' + H + '" fill="transparent"/>';
+    box.innerHTML = '<svg viewBox="0 0 ' + W + " " + H + '" height="' + H + '" role="img" aria-label="' + cfg.title + ' history and forecast">' + s + '</svg><div class="tip"></div>';
+
+    const points = hist.map(r => ({ date: r.date, v: r.value, kind: "actual" }))
+      .concat(fc.map(r => ({ date: r.date, v: r.forecast, lo: r.low, hi: r.high, kind: "forecast" })));
+    const svg = box.querySelector("svg"), tip = box.querySelector(".tip"), g = svg.querySelector(".hover");
+    const hx = g.querySelector(".hx"), hd = g.querySelector(".hd");
+    const move = ev => {
+      const r = svg.getBoundingClientRect(), px = (ev.clientX - r.left) * (W / r.width);
+      let best = points[0];
+      for (const p of points) if (Math.abs(x(p.date) - px) < Math.abs(x(best.date) - px)) best = p;
+      const bx = x(best.date), by = y(best.v);
+      g.style.display = "";
+      hx.setAttribute("x1", bx); hx.setAttribute("x2", bx);
+      hd.setAttribute("cx", bx); hd.setAttribute("cy", by);
+      hd.setAttribute("fill", best.kind === "actual" ? "var(--series-1)" : "var(--series-2)");
+      tip.innerHTML = "<b>" + monthLabel(best.date) + "</b><br>" + (best.kind === "actual"
+        ? "Actual: " + cfg.fmt(best.v)
+        : "Forecast: " + cfg.fmt(best.v) + '<br><span class="muted">Range ' + cfg.fmt(best.lo) + "–" + cfg.fmt(best.hi) + "</span>");
+      tip.style.display = "block";
+      const sx = bx * (r.width / W), tw = tip.offsetWidth;
+      tip.style.left = (sx + 12 + tw > r.width ? Math.max(sx - tw - 12, 0) : sx + 12) + "px";
+      tip.style.top = Math.max(by * (r.height / H) - 50, 0) + "px";
+    };
+    const leave = () => { g.style.display = "none"; tip.style.display = "none"; };
+    svg.querySelector(".hit").addEventListener("pointermove", move);
+    svg.querySelector(".hit").addEventListener("pointerdown", move);
+    svg.querySelector(".hit").addEventListener("pointerleave", leave);
+  }
+
+  function renderCharts(d) {
+    const wrap = el("charts");
+    if (!wrap.children.length) {
+      wrap.innerHTML = Object.entries(SERIES).map(([key, cfg]) => {
+        const fc = d.forecast.filter(r => r.series === key);
+        const rows = fc.map(r => "<tr><td>" + monthLabel(r.date) + '</td><td class="num">' + cfg.fmt(r.forecast) + '</td><td class="num">' + cfg.fmt(r.low) + '</td><td class="num">' + cfg.fmt(r.high) + "</td></tr>").join("");
+        return '<section class="card"><div class="chart-head"><div><h2>' + cfg.title + '</h2><div class="small">' + cfg.unit + ", monthly</div></div>" +
+          '<div class="legend"><span><i style="border-color:var(--series-1)"></i>Actual</span><span><i class="fc" style="border-color:var(--series-2)"></i>Forecast</span><span><i class="band" style="background:var(--band)"></i>80% range</span></div></div>' +
+          '<div class="chart" data-key="' + key + '"></div>' +
+          "<details><summary>Show forecast as a table</summary><div class=\"table-wrap\"><table><thead><tr><th>Month</th><th class=\"num\">Forecast</th><th class=\"num\">Low</th><th class=\"num\">High</th></tr></thead><tbody>" + rows + "</tbody></table></div></details></section>";
+      }).join("");
+    }
+    wrap.querySelectorAll(".chart").forEach(box => drawChart(box, box.dataset.key, d));
+  }
+
+  function renderScores(scores) {
+    const keys = Object.keys(SERIES);
+    const models = ["naive", "seasonal_naive", "holt_winters"];
+    const best = {};
+    for (const k of keys) {
+      const rows = scores.filter(r => r.series === k);
+      best[k] = rows.reduce((a, b) => (Number(b.mape) < Number(a.mape) ? b : a)).model;
+    }
+    let h = '<thead><tr><th>Model</th>' + keys.map(k => '<th class="num">' + SERIES[k].title.replace(" index", "") + "</th>").join("") + "</tr></thead><tbody>";
+    for (const mdl of models) {
+      h += "<tr><td>" + MODEL_NAMES[mdl] + "</td>" + keys.map(k => {
+        const r = scores.find(s => s.series === k && s.model === mdl);
+        if (!r) return '<td class="num">–</td>';
+        const chosen = best[k] === mdl;
+        return '<td class="num' + (chosen ? " chosen" : "") + '">' + Number(r.mape).toFixed(1) + "%" + (chosen ? ' <span class="pill">' + icon("good").replace('width="16" height="16"', 'width="12" height="12"') + "used</span>" : "") + "</td>";
+      }).join("") + "</tr>";
+    }
+    el("scores").innerHTML = h + "</tbody>";
+  }
+
+  function renderAll() {
+    const d = state.data;
+    renderTiles(d);
+    renderCharts(d);
+  }
+
+  document.querySelectorAll(".seg button").forEach(btn => btn.addEventListener("click", () => {
+    state.years = Number(btn.dataset.years);
+    document.querySelectorAll(".seg button").forEach(b => b.setAttribute("aria-pressed", String(b === btn)));
+    if (state.data) renderCharts(state.data);
+  }));
+  let resizeTimer;
+  window.addEventListener("resize", () => { clearTimeout(resizeTimer); resizeTimer = setTimeout(() => state.data && renderCharts(state.data), 150); });
+
+  Promise.all([
+    csv("data/fetch_log.csv"), csv("data/diesel_weekly.csv"), csv("outputs/history.csv"),
+    csv("outputs/forecast.csv"), csv("outputs/model_scores.csv"), csv("outputs/sij_whatif.csv"),
+  ]).then(([log, weekly, history, forecast, scores, whatif]) => {
+    state.data = {
+      weekly: weekly.map(r => ({ date: parseDate(r.date), price: Number(r.price) })),
+      history: history.map(r => ({ date: parseDate(r.date), value: Number(r.value), series: r.series })),
+      forecast: forecast.map(r => ({ date: parseDate(r.date), model: r.model, forecast: Number(r.forecast), low: Number(r.low), high: Number(r.high), series: r.series })),
+      whatif,
+    };
+    renderRefresh(log);
+    renderScores(scores);
+    renderAll();
+  }).catch(err => {
+    el("refresh-status").innerHTML = '<span>Status</span><span class="status">' + icon("critical") + "Could not load data</span>";
+    el("tiles").innerHTML = '<div class="card error">The data files could not be loaded (' + String(err.message).replace(/</g, "&lt;") + "). Try again in a few minutes.</div>";
+  });
+})();
+</script>
+</body>
+</html>
