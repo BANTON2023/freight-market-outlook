@@ -1,4 +1,4 @@
-"""Monthly forecasting: three candidate models, an honest backtest, and a forecast.
+"""Monthly forecasting: four candidate models, an honest backtest, and a forecast.
 
 How the test works (rolling-origin backtest):
   Pretend it is month M in the past. Fit each model only on data up to M, forecast
@@ -45,7 +45,49 @@ def holt_winters(history: pd.Series, h: int) -> np.ndarray:
         return model.fit().forecast(h)
 
 
-MODELS = {"naive": naive, "seasonal_naive": seasonal_naive, "holt_winters": holt_winters}
+def lag_features(series: pd.Series) -> pd.DataFrame:
+    """Features known at the end of each month, for the machine-learning model.
+
+    Changes rather than levels, because tree models cannot extrapolate beyond the
+    prices they were trained on: last 6 monthly changes, the 12-month change, how
+    far the latest value sits from its 3- and 12-month averages, and the month.
+    """
+    change = series.diff()
+    feats = {f"change_lag{k}": change.shift(k - 1) for k in range(1, 7)}
+    feats["change_12m"] = series - series.shift(12)
+    feats["gap_avg3"] = series - series.rolling(3).mean()
+    feats["gap_avg12"] = series - series.rolling(12).mean()
+    feats["month"] = series.index.month
+    return pd.DataFrame(feats, index=series.index)
+
+
+def xgboost(history: pd.Series, h: int) -> np.ndarray:
+    """Gradient-boosted trees (XGBoost) on lag features, one model per step ahead.
+
+    For each step k it learns "how much will the value change over the next k
+    months" from the features above (the direct strategy), then adds that change
+    to the latest value.
+    """
+    import xgboost as xgb  # imported here: only this model needs it
+
+    params = {"max_depth": 3, "eta": 0.05, "subsample": 0.8, "colsample_bytree": 0.8,
+              "min_child_weight": 3, "objective": "reg:squarederror", "seed": 0,
+              "nthread": 1, "verbosity": 0}
+    feats = lag_features(history)
+    latest = feats.iloc[[-1]].copy()
+    out = []
+    for step in range(1, h + 1):
+        data = feats.assign(target=history.shift(-step) - history).dropna()
+        X, y = data.drop(columns="target"), data["target"]
+        X = X.assign(month=(X["month"] - 1 + step) % 12 + 1)  # month being forecast
+        booster = xgb.train(params, xgb.DMatrix(X, label=y), num_boost_round=200)
+        row = latest.assign(month=(latest["month"] - 1 + step) % 12 + 1)
+        out.append(history.iloc[-1] + float(booster.predict(xgb.DMatrix(row))[0]))
+    return np.array(out)
+
+
+MODELS = {"naive": naive, "seasonal_naive": seasonal_naive,
+          "holt_winters": holt_winters, "xgboost": xgboost}
 
 
 def backtest(series: pd.Series, horizon: int, months: int) -> pd.DataFrame:

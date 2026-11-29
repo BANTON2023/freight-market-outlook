@@ -35,9 +35,9 @@ def test_backtest_never_uses_the_future():
 def test_holt_winters_learns_a_seasonal_pattern():
     t = np.arange(96)
     s = monthly(100 + 0.5 * t + 10 * np.sin(2 * np.pi * t / 12))
-    scores = forecast.score(forecast.backtest(s, horizon=6, months=24))
-    assert scores["model"].iat[0] == "holt_winters"
-    assert scores["mape"].iat[0] < 1.0
+    scores = forecast.score(forecast.backtest(s, horizon=6, months=24)).set_index("model")["mape"]
+    assert scores["holt_winters"] < 1.0
+    assert scores["holt_winters"] < scores["naive"] / 3  # seasonality beats "same as last month"
 
 
 def test_forecast_range_contains_the_point():
@@ -55,3 +55,19 @@ def test_sij_fuel_cost_per_mile():
     out = whatif.fuel_cost_per_mile(fc, mpg=6.45)
     assert out["fuel_cost_per_mile"].iat[0] == pytest.approx(0.6)
     assert out["fuel_cost_per_mile_low"].iat[0] < out["fuel_cost_per_mile_high"].iat[0]
+
+
+def test_xgboost_forecasts_change_from_the_latest_value():
+    flat = monthly(np.full(60, 50.0))
+    assert forecast.xgboost(flat, 3) == pytest.approx([50.0, 50.0, 50.0])
+    trend = monthly(np.arange(80.0))
+    fc = forecast.xgboost(trend, 6)
+    assert len(fc) == 6 and np.isfinite(fc).all()
+    assert fc[0] > 79  # keeps climbing past the last value: it learned the change
+
+
+def test_lag_features_use_only_the_past():
+    s = monthly(np.arange(30.0))
+    feats = forecast.lag_features(s)
+    assert feats["change_lag1"].iat[-1] == 1.0
+    assert feats.loc[s.index[5]].isna().any()  # not enough history yet

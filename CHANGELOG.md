@@ -6,6 +6,18 @@ project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-11-29
+
+### Added
+
+- XGBoost model (lag features, one model per step ahead) in the weekly backtest.
+  It does not beat the naive model on any series (diesel 7.7% vs 7.3% MAPE).
+- PostgreSQL loader (`scripts/load_postgres.py`, schema `fmo`): current tables are
+  replaced each run; `refresh_log`, `forecast_archive` and `load_log` keep history.
+  The weekly refresh loads it when the `DATABASE_URL` secret is set.
+- CI starts a throwaway PostgreSQL to test the loader end to end.
+- XGBoost row in the dashboard's model scores.
+
 ## [0.2.0] - 2026-11-29
 
 ### Added

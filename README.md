@@ -33,8 +33,11 @@ FRED API ──► truck tonnage,       ─┘                     (last 36 mont
   `EMD_EPD2D_PTE_NUS_DPG` (U.S. No 2 diesel retail price, weekly) and
   [FRED](https://fred.stlouisfed.org/docs/api/fred/) series `TRUCKD11` (ATA truck
   tonnage) and `TSIFRGHT` (BTS Freight Transportation Services Index), both monthly.
-- **Models:** naive (next month = this month), seasonal naive (same month last year)
-  and Holt-Winters exponential smoothing with a damped trend.
+- **Models:** naive (next month = this month), seasonal naive (same month last year),
+  Holt-Winters exponential smoothing with a damped trend, and **XGBoost**
+  (gradient-boosted trees on lag features: the last 6 monthly changes, the 12-month
+  change, the gap to the 3- and 12-month averages, and the month; one model per
+  step ahead, predicting the change from the latest value).
 - **Honest testing:** a rolling-origin backtest. For each of the last 36 months, each
   model is fitted only on data before that month and forecasts the next 6. The model
   with the lowest MAPE (average % miss) is used. Every model must beat the naive one
@@ -64,10 +67,28 @@ Needs Python 3.11 or later.
    ```bash
    python scripts/fetch_data.py     # download the data into data/
    python scripts/run_forecast.py   # test the models, forecast, write outputs/
+   python scripts/load_postgres.py  # optional: write it all to PostgreSQL
    pytest                           # run the tests (no keys needed)
    ```
 
 Your keys stay in `.env`, which Git ignores. They are never written to code or output.
+
+## What the models found
+
+Backtest over the last 36 months (average % miss, lower is better; data to Nov 2026):
+
+| Series | Naive | XGBoost | Holt-Winters | Seasonal naive |
+| --- | --- | --- | --- | --- |
+| Diesel price | **7.3%** | 7.7% | 8.1% | 13.5% |
+| Truck tonnage | **0.9%** | 1.3% | 0.9% | 1.1% |
+| Freight activity | **0.8%** | 1.1% | 0.8% | 0.9% |
+
+The simplest model wins everywhere, and XGBoost does not beat it, even with more
+cautious settings (7.4% on diesel). This is a common, honest result: from their own
+past alone, these series behave close to a random walk. Beating "next month = this
+month" needs information the series doesn't contain yet, such as crude oil prices
+for diesel. Every model is re-tested each week, so a model that starts winning is
+picked automatically.
 
 ## Outputs
 
@@ -108,7 +129,8 @@ src/fmo/        config.py   settings, series IDs, API keys from .env
                 fred.py     FRED client
                 forecast.py models, backtest, scoring, forecast range
                 whatif.py   SIJ fuel cost per mile
-scripts/        fetch_data.py, run_forecast.py
+                db.py       PostgreSQL schema and loader
+scripts/        fetch_data.py, run_forecast.py, load_postgres.py
 docs/           index.html  the dashboard (GitHub Pages)
 tests/          unit tests with saved sample responses (no network)
 .github/        checks.yml (tests on every pull request), refresh.yml (weekly update)
@@ -117,10 +139,28 @@ tests/          unit tests with saved sample responses (no network)
 ## Automation
 
 - **checks:** runs the tests on every pull request.
-- **refresh:** every Tuesday it downloads new data, re-forecasts and commits the
-  results. It needs the repository secrets `EIA_API_KEY` and `FRED_API_KEY`. It
-  commits straight to `main`, so a branch protection rule must allow
-  `github-actions[bot]` to push.
+- **refresh:** every Tuesday it downloads new data, re-forecasts, loads PostgreSQL
+  and commits the results. It needs the repository secrets `EIA_API_KEY` and
+  `FRED_API_KEY`, plus `DATABASE_URL` for the PostgreSQL step (skipped while that
+  secret is missing). It commits straight to `main`, so a branch protection rule
+  must allow `github-actions[bot]` to push.
+
+## PostgreSQL
+
+`scripts/load_postgres.py` writes everything to the schema `fmo` in the database at
+`DATABASE_URL` (in `.env` locally, a repository secret in GitHub Actions). A free
+[Neon](https://neon.tech) database works well, because GitHub Actions and Power BI
+can both reach it.
+
+| Table | Kind | Contents |
+| --- | --- | --- |
+| `diesel_weekly`, `fred_monthly` | replaced each run | raw downloads |
+| `monthly_history`, `forecast`, `model_scores`, `backtest`, `sij_whatif` | replaced each run | model outputs |
+| `refresh_log` | grows | every download: when, file, rows, latest date |
+| `forecast_archive` | grows | every forecast by run date, to see how forecasts changed |
+| `load_log` | grows | every database load |
+
+The load is one transaction, so a failed run leaves the database unchanged.
 
 ## Roadmap
 
@@ -129,9 +169,10 @@ tests/          unit tests with saved sample responses (no network)
 - [x] SIJ fuel cost per mile what-if
 - [x] Turn on the weekly refresh with repository secrets
 - [x] Live dashboard with refresh status (GitHub Pages)
-- [ ] Machine-learning model (XGBoost with lag features) to compare against the naive model
+- [x] Machine-learning model (XGBoost with lag features) compared against the naive model
 - [ ] Forecast diesel from the latest weekly price, not only monthly averages
-- [ ] Store the data in PostgreSQL
+- [x] Store the data in PostgreSQL
+- [ ] Add drivers such as crude oil prices, to give the models information beyond each series' own past
 - [ ] Power BI version of the dashboard
 
 ## Contributing

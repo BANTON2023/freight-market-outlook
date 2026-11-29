@@ -1,6 +1,8 @@
 name: refresh
-# Weekly: download the latest data, re-run the forecast, and commit the new files.
-# Needs repository secrets EIA_API_KEY and FRED_API_KEY
+# Weekly: download the latest data, re-run the forecast, load PostgreSQL, and
+# commit the new files (the dashboard reads them).
+# Needs repository secrets EIA_API_KEY and FRED_API_KEY, and DATABASE_URL for the
+# PostgreSQL step, which is skipped while that secret is missing
 # (Settings > Secrets and variables > Actions).
 on:
   schedule:
@@ -12,6 +14,8 @@ jobs:
   refresh:
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    env:
+      DATABASE_URL: ${{ secrets.DATABASE_URL }}   # empty until the secret is added
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -26,6 +30,9 @@ jobs:
           FRED_API_KEY: ${{ secrets.FRED_API_KEY }}
       - name: Forecast
         run: python scripts/run_forecast.py
+      - name: Load PostgreSQL
+        if: env.DATABASE_URL != ''
+        run: python scripts/load_postgres.py
       - name: Commit new data and forecasts
         run: |
           git config user.name "github-actions[bot]"
