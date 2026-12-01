@@ -33,7 +33,7 @@ table load_log
 				let
 				    Source = PostgreSQL.Database(PgHost, PgDatabase),
 				    Data = Source{[Schema = "fmo", Item = "load_log"]}[Data],
-				    Utc = Table.TransformColumns(Data, {{"loaded_at", each DateTimeZone.RemoveZone(DateTimeZone.ToUtc(_)), type datetime}}),
+				    Utc = Table.TransformColumns(Data, {{"loaded_at", each DateTimeZone.RemoveZone(DateTimeZone.ToUtc(DateTimeZone.From(_))), type datetime}}),
 				    Typed = Table.TransformColumnTypes(Utc, {{"run_date", type date}, {"rows", Int64.Type}})
 				in
 				    Typed

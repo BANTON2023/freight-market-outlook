@@ -40,7 +40,7 @@ table refresh_log
 				let
 				    Source = PostgreSQL.Database(PgHost, PgDatabase),
 				    Data = Source{[Schema = "fmo", Item = "refresh_log"]}[Data],
-				    Utc = Table.TransformColumns(Data, {{"fetched_at", each DateTimeZone.RemoveZone(DateTimeZone.ToUtc(_)), type datetime}}),
+				    Utc = Table.TransformColumns(Data, {{"fetched_at", each DateTimeZone.RemoveZone(DateTimeZone.ToUtc(DateTimeZone.From(_))), type datetime}}),
 				    Typed = Table.TransformColumnTypes(Utc, {{"file", type text}, {"rows", Int64.Type}, {"latest_date", type date}})
 				in
 				    Typed
