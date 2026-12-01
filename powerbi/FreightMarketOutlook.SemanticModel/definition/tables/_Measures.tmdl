@@ -1,0 +1,186 @@
+/// Home table for all report measures.
+table _Measures
+
+	/// When the pipeline last downloaded data (UTC).
+	measure 'Last Refreshed (UTC)' = MAX ( refresh_log[fetched_at] )
+		formatString: dd mmm yyyy hh:nn
+		displayFolder: Refresh
+
+	measure 'Last Database Load (UTC)' = MAX ( load_log[loaded_at] )
+		formatString: dd mmm yyyy hh:nn
+		displayFolder: Refresh
+
+	/// The weekly refresh runs every Tuesday at 14:00 UTC.
+	measure 'Next Scheduled Refresh (UTC)' =
+			VAR NowUtc = UTCNOW ()
+			VAR Today0 = DATE ( YEAR ( NowUtc ), MONTH ( NowUtc ), DAY ( NowUtc ) )
+			VAR DaysToTuesday = MOD ( 2 - WEEKDAY ( Today0, 2 ) + 7, 7 )
+			VAR Candidate = Today0 + DaysToTuesday + TIME ( 14, 0, 0 )
+			RETURN IF ( Candidate <= NowUtc, Candidate + 7, Candidate )
+		formatString: dd mmm yyyy hh:nn
+		displayFolder: Refresh
+
+	measure 'Days Since Refresh' = DIVIDE ( DATEDIFF ( [Last Refreshed (UTC)], UTCNOW (), MINUTE ), 1440 )
+		formatString: 0.0
+		displayFolder: Refresh
+
+	/// On schedule within 8 days of the last refresh; overdue after 8; missed after 15.
+	measure 'Refresh Status' =
+			VAR Age = [Days Since Refresh]
+			RETURN
+			    SWITCH (
+			        TRUE (),
+			        ISBLANK ( Age ), "No refresh yet",
+			        Age > 15, "✕ Missed 2+ refreshes",
+			        Age > 8, "⚠ Refresh overdue",
+			        "✓ On schedule"
+			    )
+		displayFolder: Refresh
+
+	measure 'Diesel Data Through' = MAX ( diesel_weekly[date] )
+		formatString: dd mmm yyyy
+		displayFolder: Refresh
+
+	measure 'Freight Data Through' = CALCULATE ( MAX ( refresh_log[latest_date] ), refresh_log[file] = "fred_TRUCKD11.csv" )
+		formatString: mmm yyyy
+		displayFolder: Refresh
+
+	measure 'Diesel Latest Week' =
+			VAR LatestDate = MAX ( diesel_weekly[date] )
+			RETURN CALCULATE ( MAX ( diesel_weekly[price] ), diesel_weekly[date] = LatestDate )
+		formatString: \$#,0.000
+		displayFolder: Headline
+
+	measure 'Diesel Prior Week' =
+			VAR LatestDate = MAX ( diesel_weekly[date] )
+			VAR PriorDate = CALCULATE ( MAX ( diesel_weekly[date] ), diesel_weekly[date] < LatestDate )
+			RETURN CALCULATE ( MAX ( diesel_weekly[price] ), diesel_weekly[date] = PriorDate )
+		formatString: \$#,0.000
+		displayFolder: Headline
+
+	measure 'Diesel Weekly Change' = [Diesel Latest Week] - [Diesel Prior Week]
+		formatString: +\$0.000;-\$0.000;\$0.000
+		displayFolder: Headline
+
+	measure 'Diesel Next Month Forecast' =
+			VAR FirstMonth = CALCULATE ( MIN ( forecast[date] ), forecast[series] = "diesel" )
+			RETURN CALCULATE ( MAX ( forecast[forecast] ), forecast[series] = "diesel", forecast[date] = FirstMonth )
+		formatString: \$#,0.00
+		displayFolder: Headline
+
+	/// Fictional SIJ fleet: next month's diesel forecast / 6.45 MPG.
+	measure 'SIJ Fuel Cost per Mile' =
+			VAR FirstMonth = MIN ( sij_whatif[date] )
+			RETURN CALCULATE ( MAX ( sij_whatif[fuel_cost_per_mile] ), sij_whatif[date] = FirstMonth )
+		formatString: \$#,0.00
+		displayFolder: Headline
+
+	measure 'Truck Tonnage Latest' =
+			VAR LatestDate = CALCULATE ( MAX ( monthly_history[date] ), monthly_history[series] = "TRUCKD11" )
+			RETURN CALCULATE ( MAX ( monthly_history[value] ), monthly_history[series] = "TRUCKD11", monthly_history[date] = LatestDate )
+		formatString: #,0.0
+		displayFolder: Headline
+
+	measure 'Truck Tonnage YoY %' =
+			VAR LatestDate = CALCULATE ( MAX ( monthly_history[date] ), monthly_history[series] = "TRUCKD11" )
+			VAR YearAgo = CALCULATE ( MAX ( monthly_history[value] ), monthly_history[series] = "TRUCKD11", monthly_history[date] = EDATE ( LatestDate, -12 ) )
+			RETURN DIVIDE ( [Truck Tonnage Latest], YearAgo ) - 1
+		formatString: +0.0%;-0.0%;0.0%
+		displayFolder: Headline
+
+	measure 'Freight Activity Latest' =
+			VAR LatestDate = CALCULATE ( MAX ( monthly_history[date] ), monthly_history[series] = "TSIFRGHT" )
+			RETURN CALCULATE ( MAX ( monthly_history[value] ), monthly_history[series] = "TSIFRGHT", monthly_history[date] = LatestDate )
+		formatString: #,0.0
+		displayFolder: Headline
+
+	measure 'Freight Activity YoY %' =
+			VAR LatestDate = CALCULATE ( MAX ( monthly_history[date] ), monthly_history[series] = "TSIFRGHT" )
+			VAR YearAgo = CALCULATE ( MAX ( monthly_history[value] ), monthly_history[series] = "TSIFRGHT", monthly_history[date] = EDATE ( LatestDate, -12 ) )
+			RETURN DIVIDE ( [Freight Activity Latest], YearAgo ) - 1
+		formatString: +0.0%;-0.0%;0.0%
+		displayFolder: Headline
+
+	measure 'Diesel Actual' = CALCULATE ( SUM ( monthly_history[value] ), monthly_history[series] = "diesel" )
+		formatString: \$#,0.00
+		displayFolder: Charts
+
+	/// Forecast, joined to the last actual month so the lines meet.
+	measure 'Diesel Forecast' =
+			VAR Fc = CALCULATE ( SUM ( forecast[forecast] ), forecast[series] = "diesel" )
+			VAR LastActual = CALCULATE ( MAX ( monthly_history[date] ), monthly_history[series] = "diesel", ALL ( Months ) )
+			RETURN IF ( ISBLANK ( Fc ) && MAX ( Months[Date] ) = LastActual, [Diesel Actual], Fc )
+		formatString: \$#,0.00
+		displayFolder: Charts
+
+	measure 'Diesel Low' = CALCULATE ( SUM ( forecast[low] ), forecast[series] = "diesel" )
+		formatString: \$#,0.00
+		displayFolder: Charts
+
+	measure 'Diesel High' = CALCULATE ( SUM ( forecast[high] ), forecast[series] = "diesel" )
+		formatString: \$#,0.00
+		displayFolder: Charts
+
+	measure 'Tonnage Actual' = CALCULATE ( SUM ( monthly_history[value] ), monthly_history[series] = "TRUCKD11" )
+		formatString: #,0.0
+		displayFolder: Charts
+
+	/// Forecast, joined to the last actual month so the lines meet.
+	measure 'Tonnage Forecast' =
+			VAR Fc = CALCULATE ( SUM ( forecast[forecast] ), forecast[series] = "TRUCKD11" )
+			VAR LastActual = CALCULATE ( MAX ( monthly_history[date] ), monthly_history[series] = "TRUCKD11", ALL ( Months ) )
+			RETURN IF ( ISBLANK ( Fc ) && MAX ( Months[Date] ) = LastActual, [Tonnage Actual], Fc )
+		formatString: #,0.0
+		displayFolder: Charts
+
+	measure 'Tonnage Low' = CALCULATE ( SUM ( forecast[low] ), forecast[series] = "TRUCKD11" )
+		formatString: #,0.0
+		displayFolder: Charts
+
+	measure 'Tonnage High' = CALCULATE ( SUM ( forecast[high] ), forecast[series] = "TRUCKD11" )
+		formatString: #,0.0
+		displayFolder: Charts
+
+	measure 'Freight Actual' = CALCULATE ( SUM ( monthly_history[value] ), monthly_history[series] = "TSIFRGHT" )
+		formatString: #,0.0
+		displayFolder: Charts
+
+	/// Forecast, joined to the last actual month so the lines meet.
+	measure 'Freight Forecast' =
+			VAR Fc = CALCULATE ( SUM ( forecast[forecast] ), forecast[series] = "TSIFRGHT" )
+			VAR LastActual = CALCULATE ( MAX ( monthly_history[date] ), monthly_history[series] = "TSIFRGHT", ALL ( Months ) )
+			RETURN IF ( ISBLANK ( Fc ) && MAX ( Months[Date] ) = LastActual, [Freight Actual], Fc )
+		formatString: #,0.0
+		displayFolder: Charts
+
+	measure 'Freight Low' = CALCULATE ( SUM ( forecast[low] ), forecast[series] = "TSIFRGHT" )
+		formatString: #,0.0
+		displayFolder: Charts
+
+	measure 'Freight High' = CALCULATE ( SUM ( forecast[high] ), forecast[series] = "TSIFRGHT" )
+		formatString: #,0.0
+		displayFolder: Charts
+
+	/// Average % miss in the 36-month backtest. Lower is better.
+	measure 'MAPE %' = DIVIDE ( AVERAGE ( model_scores[mape] ), 100 )
+		formatString: 0.0%
+		displayFolder: Models
+
+	measure 'Model Used' =
+			VAR ThisSeries = SELECTEDVALUE ( model_scores[series] )
+			VAR ThisModel = SELECTEDVALUE ( model_scores[model] )
+			VAR Best = CALCULATE ( MIN ( model_scores[mape] ), ALL ( model_scores ), model_scores[series] = ThisSeries )
+			VAR Mine = CALCULATE ( MIN ( model_scores[mape] ), ALL ( model_scores ), model_scores[series] = ThisSeries, model_scores[model] = ThisModel )
+			RETURN IF ( NOT ISBLANK ( ThisModel ) && Mine = Best, "✓ used", BLANK () )
+		displayFolder: Models
+
+	column Value
+		dataType: string
+		isHidden
+		summarizeBy: none
+		isNameInferred
+		sourceColumn: [Value]
+
+	partition _Measures = calculated
+		mode: import
+		source = ROW ( "Value", BLANK () )

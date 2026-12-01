@@ -1,0 +1,53 @@
+/// Backtest accuracy per model and series: MAPE (%) and MAE.
+table model_scores
+
+	column series
+		dataType: string
+		summarizeBy: none
+		sourceColumn: series
+
+		annotation SummarizationSetBy = Automatic
+
+	column model
+		dataType: string
+		summarizeBy: none
+		sourceColumn: model
+
+		annotation SummarizationSetBy = Automatic
+
+	column mape
+		dataType: double
+		formatString: 0.0
+		summarizeBy: none
+		sourceColumn: mape
+
+		annotation SummarizationSetBy = Automatic
+
+	column mae
+		dataType: double
+		formatString: 0.000
+		summarizeBy: none
+		sourceColumn: mae
+
+		annotation SummarizationSetBy = Automatic
+
+	column forecasts
+		dataType: int64
+		formatString: 0
+		summarizeBy: none
+		sourceColumn: forecasts
+
+		annotation SummarizationSetBy = Automatic
+
+	partition model_scores = m
+		mode: import
+		source =
+				let
+				    Source = PostgreSQL.Database(PgHost, PgDatabase),
+				    Data = Source{[Schema = "fmo", Item = "model_scores"]}[Data],
+				    Utc = Data,
+				    Typed = Table.TransformColumnTypes(Utc, {{"series", type text}, {"model", type text}, {"mape", type number}, {"mae", type number}, {"forecasts", Int64.Type}})
+				in
+				    Typed
+
+	annotation PBI_ResultType = Table

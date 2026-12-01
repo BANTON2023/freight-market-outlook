@@ -9,8 +9,9 @@ Forecasts of U.S. diesel prices and freight demand, built from two public APIs, 
 an illustrative what-if for **SIJ Logistics & Analytics**, the fictional trucking
 company from [SIJ-Logistics-Analytics](https://github.com/BANTON2023/SIJ-Logistics-Analytics).
 
-> **Status:** v0.2.0: data pipeline, backtested forecasts, SIJ what-if, weekly
-> automatic refresh and a live dashboard. Next: a machine-learning model (see [Roadmap](#roadmap)).
+> **Status:** v1.0.0: weekly pipeline from the EIA and FRED APIs, backtested
+> forecasts (including XGBoost), PostgreSQL storage, a live web dashboard and a
+> Power BI dashboard. Ideas for later are in the [Roadmap](#roadmap).
 
 ## Questions it answers
 
@@ -120,6 +121,28 @@ updates on its own. It shows:
 To preview it locally, run `python -m http.server` in this folder and open
 `http://localhost:8000/docs/`.
 
+## Power BI
+
+`powerbi/FreightMarketOutlook.pbip` is the Power BI version of the dashboard, built as
+a PBIP project (plain-text TMDL model and PBIR report, so every change shows in Git).
+It imports the `fmo` tables from PostgreSQL and has one page, **Outlook**:
+
+- **Pipeline refresh:** status (on schedule / overdue / missed), last refresh and the
+  next scheduled run (UTC), and how recent each source is.
+- **Headline cards:** diesel this week and its weekly change, next month's diesel
+  forecast, SIJ fuel cost per mile, truck tonnage and freight activity with their
+  year-on-year change.
+- **Charts:** actual, forecast and its 80% range for each series (last 5 years).
+- **Tables:** model scores (the model in use is marked) and the refresh history.
+
+To open it:
+
+1. Open `powerbi/FreightMarketOutlook.pbip` in Power BI Desktop.
+2. **Transform data > Edit parameters:** set `PgHost` to the host part of your
+   `DATABASE_URL` (`ep-....neon.tech`); `PgDatabase` is `neondb`.
+3. **Refresh**, and when asked for credentials choose **Database**, then enter the
+   user and password from your `DATABASE_URL`.
+
 ## Project structure
 
 ```
@@ -132,6 +155,7 @@ src/fmo/        config.py   settings, series IDs, API keys from .env
                 db.py       PostgreSQL schema and loader
 scripts/        fetch_data.py, run_forecast.py, load_postgres.py
 docs/           index.html  the dashboard (GitHub Pages)
+powerbi/        FreightMarketOutlook.pbip, the Power BI version (reads PostgreSQL)
 tests/          unit tests with saved sample responses (no network)
 .github/        checks.yml (tests on every pull request), refresh.yml (weekly update)
 ```
@@ -173,7 +197,7 @@ The load is one transaction, so a failed run leaves the database unchanged.
 - [ ] Forecast diesel from the latest weekly price, not only monthly averages
 - [x] Store the data in PostgreSQL
 - [ ] Add drivers such as crude oil prices, to give the models information beyond each series' own past
-- [ ] Power BI version of the dashboard
+- [x] Power BI version of the dashboard, reading PostgreSQL
 
 ## Contributing
 

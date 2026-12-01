@@ -1,0 +1,20 @@
+/// Months on the chart axis: the last 5 years of history plus the forecast months.
+table Months
+
+	column Date
+		dataType: dateTime
+		formatString: mmm yyyy
+		summarizeBy: none
+		isNameInferred
+		sourceColumn: [Date]
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	partition Months = calculated
+		mode: import
+		source =
+				VAR LastActual = MAX ( monthly_history[date] )
+				VAR FirstMonth = DATE ( YEAR ( LastActual ) - 5, MONTH ( LastActual ), 1 )
+				VAR LastMonth = MAX ( forecast[date] )
+				RETURN
+				    FILTER ( CALENDAR ( FirstMonth, LastMonth ), DAY ( [Date] ) = 1 )

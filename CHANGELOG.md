@@ -6,6 +6,16 @@ project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [1.0.0] - 2026-12-01
+
+### Added
+
+- Power BI version of the dashboard (`powerbi/FreightMarketOutlook.pbip`, PBIP with
+  TMDL and PBIR): imports the `fmo` tables from PostgreSQL, with refresh status,
+  headline cards, actual vs forecast charts, model scores and refresh history.
+- The pipeline now runs end to end every Tuesday: EIA and FRED APIs, forecasts,
+  PostgreSQL (Neon), the web dashboard and the Power BI model.
+
 ## [0.3.0] - 2026-11-29
 
 ### Added

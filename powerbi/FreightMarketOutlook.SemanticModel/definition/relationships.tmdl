@@ -1,0 +1,23 @@
+relationship monthly_history_date_Months
+	fromColumn: monthly_history.date
+	toColumn: Months.Date
+
+relationship forecast_date_Months
+	fromColumn: forecast.date
+	toColumn: Months.Date
+
+relationship monthly_history_series_Series
+	fromColumn: monthly_history.series
+	toColumn: Series.series
+
+relationship forecast_series_Series
+	fromColumn: forecast.series
+	toColumn: Series.series
+
+relationship model_scores_series_Series
+	fromColumn: model_scores.series
+	toColumn: Series.series
+
+relationship forecast_archive_series_Series
+	fromColumn: forecast_archive.series
+	toColumn: Series.series

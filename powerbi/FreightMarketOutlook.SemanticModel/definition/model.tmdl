@@ -1,0 +1,23 @@
+model Model
+	culture: en-US
+	defaultPowerBIDataSourceVersion: powerBI_V3
+	sourceQueryCulture: en-US
+	dataAccessOptions
+		legacyRedirects
+		returnErrorValuesAsNull
+
+annotation __PBI_TimeIntelligenceEnabled = 0
+
+annotation PBI_QueryOrder = ["PgHost", "PgDatabase", "diesel_weekly", "monthly_history", "forecast", "forecast_archive", "model_scores", "sij_whatif", "refresh_log", "load_log"]
+
+ref table diesel_weekly
+ref table monthly_history
+ref table forecast
+ref table forecast_archive
+ref table model_scores
+ref table sij_whatif
+ref table refresh_log
+ref table load_log
+ref table Series
+ref table Months
+ref table _Measures

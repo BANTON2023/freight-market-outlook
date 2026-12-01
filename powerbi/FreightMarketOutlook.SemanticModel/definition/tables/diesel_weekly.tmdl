@@ -1,0 +1,33 @@
+/// Weekly U.S. No 2 diesel retail price from EIA, $/gallon.
+table diesel_weekly
+
+	column date
+		dataType: dateTime
+		formatString: yyyy-mm-dd
+		summarizeBy: none
+		sourceColumn: date
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column price
+		dataType: double
+		formatString: \$#,0.000
+		summarizeBy: none
+		sourceColumn: price
+
+		annotation SummarizationSetBy = Automatic
+
+	partition diesel_weekly = m
+		mode: import
+		source =
+				let
+				    Source = PostgreSQL.Database(PgHost, PgDatabase),
+				    Data = Source{[Schema = "fmo", Item = "diesel_weekly"]}[Data],
+				    Utc = Data,
+				    Typed = Table.TransformColumnTypes(Utc, {{"date", type date}, {"price", type number}})
+				in
+				    Typed
+
+	annotation PBI_ResultType = Table

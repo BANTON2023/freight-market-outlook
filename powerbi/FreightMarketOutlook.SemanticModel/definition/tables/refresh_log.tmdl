@@ -1,0 +1,48 @@
+/// One row per file downloaded by the pipeline: when, rows, latest date (UTC).
+table refresh_log
+
+	column fetched_at
+		dataType: dateTime
+		formatString: yyyy-mm-dd hh:nn
+		summarizeBy: none
+		sourceColumn: fetched_at
+
+		annotation SummarizationSetBy = Automatic
+
+	column file
+		dataType: string
+		summarizeBy: none
+		sourceColumn: file
+
+		annotation SummarizationSetBy = Automatic
+
+	column rows
+		dataType: int64
+		formatString: #,0
+		summarizeBy: none
+		sourceColumn: rows
+
+		annotation SummarizationSetBy = Automatic
+
+	column latest_date
+		dataType: dateTime
+		formatString: yyyy-mm-dd
+		summarizeBy: none
+		sourceColumn: latest_date
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	partition refresh_log = m
+		mode: import
+		source =
+				let
+				    Source = PostgreSQL.Database(PgHost, PgDatabase),
+				    Data = Source{[Schema = "fmo", Item = "refresh_log"]}[Data],
+				    Utc = Table.TransformColumns(Data, {{"fetched_at", each DateTimeZone.RemoveZone(DateTimeZone.ToUtc(_)), type datetime}}),
+				    Typed = Table.TransformColumnTypes(Utc, {{"file", type text}, {"rows", Int64.Type}, {"latest_date", type date}})
+				in
+				    Typed
+
+	annotation PBI_ResultType = Table
