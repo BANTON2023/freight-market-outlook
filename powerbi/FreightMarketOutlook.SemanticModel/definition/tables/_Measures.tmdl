@@ -174,6 +174,129 @@ table _Measures
 			RETURN IF ( NOT ISBLANK ( ThisModel ) && Mine = Best, "✓ used", BLANK () )
 		displayFolder: Models
 
+	measure 'Diesel Next Month Low' =
+			VAR FirstMonth = CALCULATE ( MIN ( forecast[date] ), forecast[series] = "diesel" )
+			RETURN CALCULATE ( MAX ( forecast[low] ), forecast[series] = "diesel", forecast[date] = FirstMonth )
+		formatString: \$#,0.00
+		displayFolder: Headline
+
+	measure 'Diesel Next Month High' =
+			VAR FirstMonth = CALCULATE ( MIN ( forecast[date] ), forecast[series] = "diesel" )
+			RETURN CALCULATE ( MAX ( forecast[high] ), forecast[series] = "diesel", forecast[date] = FirstMonth )
+		formatString: \$#,0.00
+		displayFolder: Headline
+
+	measure 'Caption Diesel Latest' =
+			VAR Change = [Diesel Weekly Change]
+			RETURN
+			    FORMAT ( Change, "+$0.000;-$0.000;$0.000" ) & " vs prior week"
+		displayFolder: Captions
+
+	measure 'Caption Diesel Forecast' =
+			VAR FirstMonth = CALCULATE ( MIN ( forecast[date] ), forecast[series] = "diesel" )
+			RETURN
+			    FORMAT ( FirstMonth, "mmm yyyy" ) & " · range " & FORMAT ( [Diesel Next Month Low], "$0.00" ) & "–"
+			        & FORMAT ( [Diesel Next Month High], "$0.00" )
+		displayFolder: Captions
+
+	measure 'Caption SIJ' =
+			VAR FirstMonth = MIN ( sij_whatif[date] )
+			VAR Lo = CALCULATE ( MAX ( sij_whatif[fuel_cost_per_mile_low] ), sij_whatif[date] = FirstMonth )
+			VAR Hi = CALCULATE ( MAX ( sij_whatif[fuel_cost_per_mile_high] ), sij_whatif[date] = FirstMonth )
+			RETURN "6.45 MPG · range " & FORMAT ( Lo, "$0.00" ) & "–" & FORMAT ( Hi, "$0.00" )
+		displayFolder: Captions
+
+	measure 'Caption Truck Tonnage' =
+			VAR LatestDate = CALCULATE ( MAX ( monthly_history[date] ), monthly_history[series] = "TRUCKD11" )
+			RETURN
+			    FORMAT ( [Truck Tonnage YoY %], "+0.0%;-0.0%;0.0%" ) & " year on year · "
+			        & FORMAT ( LatestDate, "mmm yyyy" )
+		displayFolder: Captions
+
+	measure 'Caption Freight Activity' =
+			VAR LatestDate = CALCULATE ( MAX ( monthly_history[date] ), monthly_history[series] = "TSIFRGHT" )
+			RETURN
+			    FORMAT ( [Freight Activity YoY %], "+0.0%;-0.0%;0.0%" ) & " year on year · "
+			        & FORMAT ( LatestDate, "mmm yyyy" )
+		displayFolder: Captions
+
+	measure 'Pipeline Status Line' = [Refresh Status] & "  ·  refreshed " & FORMAT ( [Last Refreshed (UTC)], "d mmm, hh:nn" ) & " UTC"
+		displayFolder: Refresh
+
+	measure 'Source Last Download' = MAX ( refresh_log[fetched_at] )
+		formatString: d mmm yyyy hh:nn
+		displayFolder: Refresh
+
+	measure 'Source Rows' =
+			VAR LatestRun = MAX ( refresh_log[fetched_at] )
+			RETURN CALCULATE ( MAX ( refresh_log[rows] ), refresh_log[fetched_at] = LatestRun )
+		formatString: #,0
+		displayFolder: Refresh
+
+	measure 'Source Data Through' = MAX ( refresh_log[latest_date] )
+		formatString: d mmm yyyy
+		displayFolder: Refresh
+
+	/// Backtest error of this model for one series; the lowest one is marked as in use.
+	measure 'Error Diesel' =
+			VAR Mine = CALCULATE ( AVERAGE ( model_scores[mape] ), model_scores[series] = "diesel" )
+			VAR Best = CALCULATE ( MIN ( model_scores[mape] ), ALL ( model_scores ), model_scores[series] = "diesel" )
+			RETURN
+			    IF ( ISBLANK ( Mine ), BLANK (),
+			        FORMAT ( Mine / 100, "0.0%" ) & IF ( Mine = Best, "  ✓", "" ) )
+		displayFolder: Models
+
+	measure 'Table Diesel Forecast' =
+			VAR Fc = CALCULATE ( SUM ( forecast[forecast] ), forecast[series] = "diesel" )
+			RETURN IF ( ISBLANK ( Fc ), BLANK (), FORMAT ( Fc, "$0.00" ) )
+		displayFolder: Tables
+
+	measure 'Table Diesel Range' =
+			VAR Lo = CALCULATE ( SUM ( forecast[low] ), forecast[series] = "diesel" )
+			VAR Hi = CALCULATE ( SUM ( forecast[high] ), forecast[series] = "diesel" )
+			RETURN IF ( ISBLANK ( Lo ), BLANK (), FORMAT ( Lo, "$0.00" ) & "–" & FORMAT ( Hi, "$0.00" ) )
+		displayFolder: Tables
+
+	/// Backtest error of this model for one series; the lowest one is marked as in use.
+	measure 'Error Tonnage' =
+			VAR Mine = CALCULATE ( AVERAGE ( model_scores[mape] ), model_scores[series] = "TRUCKD11" )
+			VAR Best = CALCULATE ( MIN ( model_scores[mape] ), ALL ( model_scores ), model_scores[series] = "TRUCKD11" )
+			RETURN
+			    IF ( ISBLANK ( Mine ), BLANK (),
+			        FORMAT ( Mine / 100, "0.0%" ) & IF ( Mine = Best, "  ✓", "" ) )
+		displayFolder: Models
+
+	measure 'Table Tonnage Forecast' =
+			VAR Fc = CALCULATE ( SUM ( forecast[forecast] ), forecast[series] = "TRUCKD11" )
+			RETURN IF ( ISBLANK ( Fc ), BLANK (), FORMAT ( Fc, "0.0" ) )
+		displayFolder: Tables
+
+	measure 'Table Tonnage Range' =
+			VAR Lo = CALCULATE ( SUM ( forecast[low] ), forecast[series] = "TRUCKD11" )
+			VAR Hi = CALCULATE ( SUM ( forecast[high] ), forecast[series] = "TRUCKD11" )
+			RETURN IF ( ISBLANK ( Lo ), BLANK (), FORMAT ( Lo, "0.0" ) & "–" & FORMAT ( Hi, "0.0" ) )
+		displayFolder: Tables
+
+	/// Backtest error of this model for one series; the lowest one is marked as in use.
+	measure 'Error Freight' =
+			VAR Mine = CALCULATE ( AVERAGE ( model_scores[mape] ), model_scores[series] = "TSIFRGHT" )
+			VAR Best = CALCULATE ( MIN ( model_scores[mape] ), ALL ( model_scores ), model_scores[series] = "TSIFRGHT" )
+			RETURN
+			    IF ( ISBLANK ( Mine ), BLANK (),
+			        FORMAT ( Mine / 100, "0.0%" ) & IF ( Mine = Best, "  ✓", "" ) )
+		displayFolder: Models
+
+	measure 'Table Freight Forecast' =
+			VAR Fc = CALCULATE ( SUM ( forecast[forecast] ), forecast[series] = "TSIFRGHT" )
+			RETURN IF ( ISBLANK ( Fc ), BLANK (), FORMAT ( Fc, "0.0" ) )
+		displayFolder: Tables
+
+	measure 'Table Freight Range' =
+			VAR Lo = CALCULATE ( SUM ( forecast[low] ), forecast[series] = "TSIFRGHT" )
+			VAR Hi = CALCULATE ( SUM ( forecast[high] ), forecast[series] = "TSIFRGHT" )
+			RETURN IF ( ISBLANK ( Lo ), BLANK (), FORMAT ( Lo, "0.0" ) & "–" & FORMAT ( Hi, "0.0" ) )
+		displayFolder: Tables
+
 	column Value
 		dataType: string
 		isHidden

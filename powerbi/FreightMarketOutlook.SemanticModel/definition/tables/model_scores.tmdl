@@ -39,6 +39,18 @@ table model_scores
 
 		annotation SummarizationSetBy = Automatic
 
+	column 'Model name' =
+			SWITCH (
+			    model_scores[model],
+			    "naive", "Naive (next = last month)",
+			    "seasonal_naive", "Seasonal naive",
+			    "holt_winters", "Holt-Winters",
+			    "xgboost", "XGBoost (machine learning)",
+			    model_scores[model]
+			)
+		dataType: string
+		summarizeBy: none
+
 	partition model_scores = m
 		mode: import
 		source =

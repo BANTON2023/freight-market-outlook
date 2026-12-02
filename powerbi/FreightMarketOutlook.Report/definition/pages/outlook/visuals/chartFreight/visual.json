@@ -2,12 +2,12 @@
   "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.4.0/schema.json",
   "name": "chartFreight",
   "position": {
-    "x": 692,
-    "y": 202,
-    "z": 19000,
-    "width": 334,
-    "height": 262,
-    "tabOrder": 19000
+    "x": 656,
+    "y": 472,
+    "z": 16000,
+    "width": 600,
+    "height": 208,
+    "tabOrder": 16000
   },
   "visual": {
     "visualType": "lineChart",
@@ -46,7 +46,8 @@
                 }
               },
               "queryRef": "_Measures.Freight Actual",
-              "nativeQueryRef": "Freight Actual"
+              "nativeQueryRef": "Freight Actual",
+              "displayName": "Actual"
             },
             {
               "field": {
@@ -60,7 +61,8 @@
                 }
               },
               "queryRef": "_Measures.Freight Forecast",
-              "nativeQueryRef": "Freight Forecast"
+              "nativeQueryRef": "Freight Forecast",
+              "displayName": "Forecast"
             },
             {
               "field": {
@@ -74,7 +76,8 @@
                 }
               },
               "queryRef": "_Measures.Freight Low",
-              "nativeQueryRef": "Freight Low"
+              "nativeQueryRef": "Freight Low",
+              "displayName": "Range low (10th pct)"
             },
             {
               "field": {
@@ -88,7 +91,8 @@
                 }
               },
               "queryRef": "_Measures.Freight High",
-              "nativeQueryRef": "Freight High"
+              "nativeQueryRef": "Freight High",
+              "displayName": "Range high (90th pct)"
             }
           ]
         }
@@ -139,7 +143,7 @@
                 "color": {
                   "expr": {
                     "Literal": {
-                      "Value": "'#F2B79E'"
+                      "Value": "'#F4C2AC'"
                     }
                   }
                 }
@@ -157,7 +161,7 @@
                 "color": {
                   "expr": {
                     "Literal": {
-                      "Value": "'#F2B79E'"
+                      "Value": "'#F4C2AC'"
                     }
                   }
                 }
@@ -195,14 +199,14 @@
             "position": {
               "expr": {
                 "Literal": {
-                  "Value": "'Top'"
+                  "Value": "'TopCenter'"
                 }
               }
             },
             "fontSize": {
               "expr": {
                 "Literal": {
-                  "Value": "8D"
+                  "Value": "9D"
                 }
               }
             }
@@ -223,6 +227,13 @@
               "expr": {
                 "Literal": {
                   "Value": "false"
+                }
+              }
+            },
+            "fontSize": {
+              "expr": {
+                "Literal": {
+                  "Value": "9D"
                 }
               }
             }
@@ -247,6 +258,13 @@
                       "Value": "'#E1E0D9'"
                     }
                   }
+                }
+              }
+            },
+            "fontSize": {
+              "expr": {
+                "Literal": {
+                  "Value": "9D"
                 }
               }
             }

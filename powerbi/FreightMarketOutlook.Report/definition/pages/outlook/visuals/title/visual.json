@@ -2,11 +2,11 @@
   "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.4.0/schema.json",
   "name": "title",
   "position": {
-    "x": 12,
-    "y": 6,
+    "x": 24,
+    "y": 12,
     "z": 2000,
-    "width": 700,
-    "height": 56,
+    "width": 820,
+    "height": 70,
     "tabOrder": 2000
   },
   "visual": {
@@ -22,7 +22,7 @@
                     "value": "Freight Market Outlook",
                     "textStyle": {
                       "fontFamily": "Segoe UI",
-                      "fontSize": "18pt",
+                      "fontSize": "20pt",
                       "color": "#0B0B0B",
                       "fontWeight": "bold"
                     }
@@ -32,10 +32,10 @@
               {
                 "textRuns": [
                   {
-                    "value": "U.S. diesel prices and freight demand, forecast 6 months ahead \u00b7 Power BI version, reading PostgreSQL (Neon), refreshed every Tuesday",
+                    "value": "U.S. diesel prices and freight demand, with a six-month forecast. Refreshed every Tuesday.",
                     "textStyle": {
                       "fontFamily": "Segoe UI",
-                      "fontSize": "9pt",
+                      "fontSize": "10pt",
                       "color": "#52514E"
                     }
                   }

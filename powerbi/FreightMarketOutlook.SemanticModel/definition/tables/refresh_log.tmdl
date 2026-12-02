@@ -34,6 +34,17 @@ table refresh_log
 
 		annotation UnderlyingDateTimeDataType = Date
 
+	column Source =
+			SWITCH (
+			    refresh_log[file],
+			    "diesel_weekly.csv", "EIA diesel price (weekly)",
+			    "fred_TRUCKD11.csv", "FRED truck tonnage (monthly)",
+			    "fred_TSIFRGHT.csv", "FRED freight activity (monthly)",
+			    refresh_log[file]
+			)
+		dataType: string
+		summarizeBy: none
+
 	partition refresh_log = m
 		mode: import
 		source =
