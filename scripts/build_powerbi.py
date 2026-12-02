@@ -524,7 +524,8 @@ def table_visual(name, x, y, w, h, title, projections, sort=None):
                                                                    "rowPadding": lit("6D"), "textSize": lit("10D")}}],
                                           "columnHeaders": [{"properties": {"fontColor": color(INK2),
                                                                             "fontSize": lit("10D")}}],
-                                          "values": [{"properties": {"fontSize": lit("10D")}}]}},
+                                          "values": [{"properties": {"fontSize": lit("10D")}}],
+                                          "total": [{"properties": {"totals": lit("false")}}]}},
            title=title)
 
 
