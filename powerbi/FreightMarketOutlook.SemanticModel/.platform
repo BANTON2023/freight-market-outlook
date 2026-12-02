@@ -1,0 +1,11 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/gitIntegration/platformProperties/2.0.0/schema.json",
+  "metadata": {
+    "type": "SemanticModel",
+    "displayName": "FreightMarketOutlook"
+  },
+  "config": {
+    "version": "2.0",
+    "logicalId": "a75ca85b-efde-5a3f-86a4-75537f3eb9f0"
+  }
+}

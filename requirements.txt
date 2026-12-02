@@ -4,3 +4,5 @@ python-dotenv>=1.0
 statsmodels>=0.14
 matplotlib>=3.9
 pytest>=8.0
+xgboost>=2.0
+psycopg[binary]>=3.2

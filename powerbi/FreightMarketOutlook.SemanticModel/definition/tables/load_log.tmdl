@@ -1,0 +1,41 @@
+/// One row per PostgreSQL load (UTC).
+table load_log
+
+	column loaded_at
+		dataType: dateTime
+		formatString: yyyy-mm-dd hh:nn
+		summarizeBy: none
+		sourceColumn: loaded_at
+
+		annotation SummarizationSetBy = Automatic
+
+	column run_date
+		dataType: dateTime
+		formatString: yyyy-mm-dd
+		summarizeBy: none
+		sourceColumn: run_date
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column rows
+		dataType: int64
+		formatString: #,0
+		summarizeBy: none
+		sourceColumn: rows
+
+		annotation SummarizationSetBy = Automatic
+
+	partition load_log = m
+		mode: import
+		source =
+				let
+				    Source = PostgreSQL.Database(PgHost, PgDatabase),
+				    Data = Source{[Schema = "fmo", Item = "load_log"]}[Data],
+				    Utc = Table.TransformColumns(Data, {{"loaded_at", each DateTimeZone.RemoveZone(DateTimeZone.ToUtc(DateTimeZone.From(_))), type datetime}}),
+				    Typed = Table.TransformColumnTypes(Utc, {{"run_date", type date}, {"rows", Int64.Type}})
+				in
+				    Typed
+
+	annotation PBI_ResultType = Table

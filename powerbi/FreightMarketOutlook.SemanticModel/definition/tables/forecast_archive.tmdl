@@ -1,0 +1,73 @@
+/// Every forecast ever made, by run date: shows how forecasts changed week to week.
+table forecast_archive
+
+	column run_date
+		dataType: dateTime
+		formatString: yyyy-mm-dd
+		summarizeBy: none
+		sourceColumn: run_date
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column series
+		dataType: string
+		summarizeBy: none
+		sourceColumn: series
+
+		annotation SummarizationSetBy = Automatic
+
+	column date
+		dataType: dateTime
+		formatString: mmm yyyy
+		summarizeBy: none
+		sourceColumn: date
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column model
+		dataType: string
+		summarizeBy: none
+		sourceColumn: model
+
+		annotation SummarizationSetBy = Automatic
+
+	column forecast
+		dataType: double
+		formatString: #,0.00
+		summarizeBy: none
+		sourceColumn: forecast
+
+		annotation SummarizationSetBy = Automatic
+
+	column low
+		dataType: double
+		formatString: #,0.00
+		summarizeBy: none
+		sourceColumn: low
+
+		annotation SummarizationSetBy = Automatic
+
+	column high
+		dataType: double
+		formatString: #,0.00
+		summarizeBy: none
+		sourceColumn: high
+
+		annotation SummarizationSetBy = Automatic
+
+	partition forecast_archive = m
+		mode: import
+		source =
+				let
+				    Source = PostgreSQL.Database(PgHost, PgDatabase),
+				    Data = Source{[Schema = "fmo", Item = "forecast_archive"]}[Data],
+				    Utc = Data,
+				    Typed = Table.TransformColumnTypes(Utc, {{"run_date", type date}, {"series", type text}, {"date", type date}, {"model", type text}, {"forecast", type number}, {"low", type number}, {"high", type number}})
+				in
+				    Typed
+
+	annotation PBI_ResultType = Table

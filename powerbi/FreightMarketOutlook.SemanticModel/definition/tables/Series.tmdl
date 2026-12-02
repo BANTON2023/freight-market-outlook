@@ -1,0 +1,34 @@
+/// One row per forecast series, with a readable name.
+table Series
+
+	column series
+		dataType: string
+		isHidden
+		summarizeBy: none
+		isNameInferred
+		sourceColumn: [series]
+
+	column Name
+		dataType: string
+		summarizeBy: none
+		isNameInferred
+		sourceColumn: [Name]
+		sortByColumn: Order
+
+	column Order
+		dataType: int64
+		isHidden
+		formatString: 0
+		summarizeBy: none
+		isNameInferred
+		sourceColumn: [Order]
+
+	partition Series = calculated
+		mode: import
+		source =
+				DATATABLE (
+				    "series", STRING, "Name", STRING, "Order", INTEGER,
+				    { { "diesel", "Diesel price", 1 }, { "TRUCKD11", "Truck tonnage", 2 }, { "TSIFRGHT", "Freight activity", 3 } }
+				)
+
+	annotation PBI_Id = series

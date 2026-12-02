@@ -1,0 +1,40 @@
+/// Monthly actuals each forecast starts from (series: diesel, TRUCKD11, TSIFRGHT).
+table monthly_history
+
+	column series
+		dataType: string
+		summarizeBy: none
+		sourceColumn: series
+
+		annotation SummarizationSetBy = Automatic
+
+	column date
+		dataType: dateTime
+		formatString: mmm yyyy
+		summarizeBy: none
+		sourceColumn: date
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column value
+		dataType: double
+		formatString: #,0.00
+		summarizeBy: none
+		sourceColumn: value
+
+		annotation SummarizationSetBy = Automatic
+
+	partition monthly_history = m
+		mode: import
+		source =
+				let
+				    Source = PostgreSQL.Database(PgHost, PgDatabase),
+				    Data = Source{[Schema = "fmo", Item = "monthly_history"]}[Data],
+				    Utc = Data,
+				    Typed = Table.TransformColumnTypes(Utc, {{"series", type text}, {"date", type date}, {"value", type number}})
+				in
+				    Typed
+
+	annotation PBI_ResultType = Table

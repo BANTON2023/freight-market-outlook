@@ -1,0 +1,9 @@
+/// PostgreSQL server: the host part of your Neon connection string (ep-....neon.tech).
+expression PgHost = "your-neon-host.neon.tech" meta [IsParameterQuery=true, Type="Text", IsParameterQueryRequired=true]
+
+	annotation PBI_ResultType = Text
+
+/// PostgreSQL database name (Neon's default is neondb).
+expression PgDatabase = "neondb" meta [IsParameterQuery=true, Type="Text", IsParameterQueryRequired=true]
+
+	annotation PBI_ResultType = Text

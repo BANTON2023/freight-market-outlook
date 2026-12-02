@@ -1,0 +1,81 @@
+/// Fictional SIJ fleet fuel cost per mile = diesel forecast / 6.45 MPG.
+table sij_whatif
+
+	column date
+		dataType: dateTime
+		formatString: mmm yyyy
+		summarizeBy: none
+		sourceColumn: date
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column diesel_price
+		dataType: double
+		formatString: \$0.000
+		summarizeBy: none
+		sourceColumn: diesel_price
+
+		annotation SummarizationSetBy = Automatic
+
+	column diesel_low
+		dataType: double
+		formatString: \$0.000
+		summarizeBy: none
+		sourceColumn: diesel_low
+
+		annotation SummarizationSetBy = Automatic
+
+	column diesel_high
+		dataType: double
+		formatString: \$0.000
+		summarizeBy: none
+		sourceColumn: diesel_high
+
+		annotation SummarizationSetBy = Automatic
+
+	column mpg
+		dataType: double
+		formatString: 0.00
+		summarizeBy: none
+		sourceColumn: mpg
+
+		annotation SummarizationSetBy = Automatic
+
+	column fuel_cost_per_mile
+		dataType: double
+		formatString: \$0.000
+		summarizeBy: none
+		sourceColumn: fuel_cost_per_mile
+
+		annotation SummarizationSetBy = Automatic
+
+	column fuel_cost_per_mile_low
+		dataType: double
+		formatString: \$0.000
+		summarizeBy: none
+		sourceColumn: fuel_cost_per_mile_low
+
+		annotation SummarizationSetBy = Automatic
+
+	column fuel_cost_per_mile_high
+		dataType: double
+		formatString: \$0.000
+		summarizeBy: none
+		sourceColumn: fuel_cost_per_mile_high
+
+		annotation SummarizationSetBy = Automatic
+
+	partition sij_whatif = m
+		mode: import
+		source =
+				let
+				    Source = PostgreSQL.Database(PgHost, PgDatabase),
+				    Data = Source{[Schema = "fmo", Item = "sij_whatif"]}[Data],
+				    Utc = Data,
+				    Typed = Table.TransformColumnTypes(Utc, {{"date", type date}, {"diesel_price", type number}, {"diesel_low", type number}, {"diesel_high", type number}, {"mpg", type number}, {"fuel_cost_per_mile", type number}, {"fuel_cost_per_mile_low", type number}, {"fuel_cost_per_mile_high", type number}})
+				in
+				    Typed
+
+	annotation PBI_ResultType = Table

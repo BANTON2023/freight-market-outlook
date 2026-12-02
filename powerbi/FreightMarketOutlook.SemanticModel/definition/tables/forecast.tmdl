@@ -1,0 +1,63 @@
+/// The next 6 months per series from the best backtested model, with an 80% range.
+table forecast
+
+	column series
+		dataType: string
+		summarizeBy: none
+		sourceColumn: series
+
+		annotation SummarizationSetBy = Automatic
+
+	column date
+		dataType: dateTime
+		formatString: mmm yyyy
+		summarizeBy: none
+		sourceColumn: date
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column model
+		dataType: string
+		summarizeBy: none
+		sourceColumn: model
+
+		annotation SummarizationSetBy = Automatic
+
+	column forecast
+		dataType: double
+		formatString: #,0.00
+		summarizeBy: none
+		sourceColumn: forecast
+
+		annotation SummarizationSetBy = Automatic
+
+	column low
+		dataType: double
+		formatString: #,0.00
+		summarizeBy: none
+		sourceColumn: low
+
+		annotation SummarizationSetBy = Automatic
+
+	column high
+		dataType: double
+		formatString: #,0.00
+		summarizeBy: none
+		sourceColumn: high
+
+		annotation SummarizationSetBy = Automatic
+
+	partition forecast = m
+		mode: import
+		source =
+				let
+				    Source = PostgreSQL.Database(PgHost, PgDatabase),
+				    Data = Source{[Schema = "fmo", Item = "forecast"]}[Data],
+				    Utc = Data,
+				    Typed = Table.TransformColumnTypes(Utc, {{"series", type text}, {"date", type date}, {"model", type text}, {"forecast", type number}, {"low", type number}, {"high", type number}})
+				in
+				    Typed
+
+	annotation PBI_ResultType = Table

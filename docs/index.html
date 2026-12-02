@@ -197,7 +197,7 @@ footer p { margin: 6px 0; }
     TRUCKD11: { title: "Truck tonnage index", unit: "ATA index, 2015 = 100", fmt: v => v.toFixed(1) },
     TSIFRGHT: { title: "Freight activity index", unit: "BTS Freight TSI, 2000 = 100", fmt: v => v.toFixed(1) },
   };
-  const MODEL_NAMES = { naive: "Naive (next = last)", seasonal_naive: "Seasonal naive", holt_winters: "Holt-Winters" };
+  const MODEL_NAMES = { naive: "Naive (next = last)", seasonal_naive: "Seasonal naive", holt_winters: "Holt-Winters", xgboost: "XGBoost (machine learning)" };
   const MONTHS = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
   const el = id => document.getElementById(id);
   const parseDate = s => { const [y, m, d] = s.slice(0, 10).split("-").map(Number); return new Date(Date.UTC(y, m - 1, d || 1)); };
@@ -403,7 +403,7 @@ footer p { margin: 6px 0; }
 
   function renderScores(scores) {
     const keys = Object.keys(SERIES);
-    const models = ["naive", "seasonal_naive", "holt_winters"];
+    const models = ["naive", "seasonal_naive", "holt_winters", "xgboost"];
     const best = {};
     for (const k of keys) {
       const rows = scores.filter(r => r.series === k);
