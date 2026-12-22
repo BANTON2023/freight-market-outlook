@@ -1,8 +1,8 @@
 model,mape,mae,forecasts,series
-naive,7.3990,0.3508,31,diesel
-xgboost,7.8000,0.3708,31,diesel
-holt_winters,8.5891,0.3974,31,diesel
-seasonal_naive,14.3083,0.6652,31,diesel
+naive,7.3863,0.3501,31,diesel
+xgboost,7.7935,0.3705,31,diesel
+holt_winters,8.5776,0.3967,31,diesel
+seasonal_naive,14.2992,0.6646,31,diesel
 naive,0.9951,1.1376,31,TRUCKD11
 holt_winters,1.0061,1.1483,31,TRUCKD11
 seasonal_naive,1.0948,1.2495,31,TRUCKD11
@@ -10,4 +10,4 @@ xgboost,1.3321,1.5197,31,TRUCKD11
 naive,0.8678,1.1903,31,TSIFRGHT
 holt_winters,0.8695,1.1916,31,TSIFRGHT
 seasonal_naive,0.9250,1.2688,31,TSIFRGHT
-xgboost,1.1170,1.5316,31,TSIFRGHT
+xgboost,1.1172,1.5318,31,TSIFRGHT
